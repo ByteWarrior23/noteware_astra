@@ -1,91 +1,133 @@
+<div align="center">
+
 # NoteWave
 
-A local document research app: FastAPI, Next.js, SQLite and persistent ChromaDB.
+**Ask a question. Read the passage behind the answer.**
 
-## On this computer
+[Quick start](#quick-start) · [Workspace tour](docs/notewave-tour.mp4) · [User and technical guide](docs/NoteWave-Guide.docx) · [How search works](#how-search-works)
 
-Double-click `E:\noteware_astra\Start-NoteWave.cmd`. Leave both windows open.
-Browse to http://127.0.0.1:3000 and upload a document. Stop both windows with Ctrl+C.
-Health check: http://127.0.0.1:8000/api/health. The health check does not call a paid provider.
+[![NoteWave’s black-and-white workspace with an animated waveform and document drop area](docs/notewave-preview.gif)](docs/notewave-tour.mp4)
 
-Manual start, in two PowerShell windows:
+</div>
+
+NoteWave is a single-user research workspace for PDFs, Word documents, notes and scans. It runs on your computer. Search uses local models by default; you choose whether Gemini or a local Ollama model writes the answers.
+
+## A question worth checking
+
+Imagine an inspection report says the east walkway closed at 08:40 after the team found two loose anchor bolts. It says nothing about when repairs ended.
+
+- Ask **“Why was the east walkway closed?”** Expand the numbered source under the answer and check the reason against the passage.
+- Follow up with **“When did it reopen?”** A closure time is not a reopening time. If the passage doesn’t say, leave that question open.
+- Open **Study Notes** to organize what you found. Keep the unresolved question alongside the facts.
+
+The [24-second walkthrough](docs/notewave-tour.mp4) shows this fictional example in the actual interface. The responses are illustrative, not a live benchmark.
+
+## Quick start
+
+The following commands use Windows PowerShell. Python 3.13 and Node.js 24 were used for development. Install Git, Python and Node.js first.
 
 ```powershell
-cd E:\noteware_astra\backend
+git clone https://github.com/ByteWarrior23/noteware_astra.git
+cd noteware_astra
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+npm.cmd ci --prefix frontend --legacy-peer-deps
+if (!(Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
+notepad backend\.env
+```
+
+Choose **one** of the following configurations. Replace existing entries rather than adding duplicate keys.
+
+| Gemini generation | Local generation |
+| :--- | :--- |
+| Set `LLM_PROVIDER=auto` and `GOOGLE_API_KEY` to your [Gemini key](https://aistudio.google.com/api-keys). Leave `GOOGLE_API_KEYS` empty for a single key. | Install [Ollama](https://ollama.com/), run `ollama pull qwen3:4b`, and keep the service running. |
+| Choose a `GEMINI_MODEL` available to your account. `gemini-3.1-flash-lite` was used for the live test. | Set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:4b`. |
+| Keep `EMBEDDING_PROVIDER=local`. Relevant excerpts are sent to Gemini for generation. | Keep `EMBEDDING_PROVIDER=local`. No Gemini key is needed for local text generation. |
+
+Save the configuration, then run:
+
+```powershell
+.\Start-NoteWave.cmd
+```
+
+Open [the workspace](http://127.0.0.1:3000). Leave both terminal windows open. The first run may download model weights and take longer than later runs. Stop each server with **Ctrl+C**.
+
+<details>
+<summary>Start the services manually</summary>
+
+From the project root, use two terminals. Run one backend worker; the queue and keyword cache live in memory.
+
+```powershell
+cd backend
 ..\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 ```powershell
-cd E:\noteware_astra\frontend
+cd frontend
 npm.cmd run dev -- --hostname 127.0.0.1
 ```
 
-## Fresh installation
+[API health](http://127.0.0.1:8000/api/health) checks the running service, not the validity of your AI credentials.
 
-Use Python 3.13 and Node 20.9+ (Node 24 used here). From the project root:
+</details>
 
-```powershell
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-cd frontend
-npm.cmd ci --legacy-peer-deps
-cd ..
-if (!(Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
-```
+## Working with documents
 
-The first use of the local encoder and reranker downloads weights if `models/` is absent.
-For legacy binary Word documents install LibreOffice and set SOFFICE to its executable.
-No extra OCR installation is required. OCR works best on clear, upright text.
+| Input | Processing |
+| :--- | :--- |
+| PDF, including scanned pages | Native text first; RapidOCR on selected low-text pages. Page numbers accompany PDF evidence. |
+| DOCX, DOC | Paragraphs, headings and tables. Legacy DOC conversion needs [LibreOffice](https://www.libreoffice.org/) and a working `SOFFICE` path. |
+| TXT, Markdown, CSV, TSV | UTF-8 or BOM-marked UTF-16. Delimited files are treated as text, not spreadsheets. |
+| PNG, JPG, JPEG | Local OCR. Check small print, symbols and numbers against the image. |
 
-## Settings
+Default limits: **50 MiB per upload** and **250 pages per PDF**. Repeating an identical file reuses its index. Replacing a filename with different content changes the active document. Keep your originals.
 
-Keep keys in the backend environment only. Do not commit or distribute `.env`.
-`GOOGLE_API_KEY` or comma-separated `GOOGLE_API_KEYS` enables Gemini. Select an available
-`GEMINI_MODEL` for your account. `GEMINI_MODEL_FALLBACKS` optionally names alternatives.
-`LLM_PROVIDER=auto` tries Gemini, then Ollama; `gemini` or `ollama` forces that provider.
-For offline generation install Ollama, run `ollama pull qwen3:4b` and set `OLLAMA_MODEL=qwen3:4b`.
-Ollama must be running. Set `LLM_PROVIDER=ollama` for local-only generation and keep
-`EMBEDDING_PROVIDER=local` for local retrieval. With cloud generation selected, relevant
-excerpts go to the configured cloud provider. Optional `ELEVENLABS_API_KEY` sends speech
-text to ElevenLabs. Browser speech may also rely on external services.
+### Studio shortcuts
 
-The API accepts PDF (including scans), DOCX, DOC through LibreOffice, Markdown, TXT, CSV,
-TSV, JPG/JPEG and PNG. Supported plain text encoding: UTF-8 or BOM-marked UTF-16.
-The default upload and page limits are configurable. Local storage is in backend/documents,
-backend/notewave.db and backend/chroma_db. Keep all three together when making a backup.
-Existing databases are not migrated. Upload your originals to build the new index.
-If changing embedding model, use fresh storage paths and reindex; never mix vector spaces.
+Type `/` in the chat box to open the command menu.
 
-## Search and study tools
+| Goal | Commands |
+| :--- | :--- |
+| Outline a document or take study notes | `/summary` · `/notes` |
+| Review concepts and test recall | `/flashcards` · `/quiz` |
+| Compare arguments or examine unsupported claims | `/debate` · `/vault` |
+| Generate a two-host script or dictate a question | `/podcast` · `/voice` |
+| Change preferences | `/settings` |
 
-Page extraction and OCR feed one chunker. Child chunks are stored with vectors and metadata
-in ChromaDB. SQLite stores the document registry and parent passages. A bounded per-document
-BM25 cache is rebuilt from Chroma on demand. Dense and keyword search share the document
-filter. Reciprocal rank fusion precedes a single MiniLM cross-encoder pass. Compact excerpts
-are shown under the answer. The token budget is estimated using the encoder tokenizer, not
-an exact Gemini or Ollama count. Sources are retrieval evidence, not proof of a claim.
+Long-document studios sample sections. Vault is an estimate of internal support and bias, not an independent fact check. Chat and studio results are kept in the current page session; copy important work before refreshing.
 
-Use /notes, /summary, /flashcards, /quiz, /debate, /vault, /podcast and /voice. Long-document
-studio prompts sample sections; they are not exhaustive audits. Vault scores are model estimates
-of internal support, not independent verification. Chat and studio state last for the current tab
-session. Run one local backend worker; the chat queue and BM25 cache live in memory.
+## How search works
+
+1. **Index.** PyMuPDF, pdfplumber, python-docx and RapidOCR extract content. NoteWave splits sections into smaller passages, embeds them in batches and stores vectors in ChromaDB. SQLite holds document records and parent passages.
+2. **Find.** The selected document limits both cosine similarity search and BM25 keyword search. The two rankings are combined using reciprocal rank fusion.
+3. **Read.** A MiniLM cross-encoder reorders candidates. The context builder removes repeated passages, adds nearby text and applies an approximate token budget.
+4. **Answer.** FastAPI sends the evidence and recent conversation to the configured model. Next.js displays the answer, math and expandable sources. Source excerpts show what the model received; check that they actually support each claim.
+
+## Privacy and maintenance
+
+- Keep this single-user application on localhost. Never publish credentials, uploads or indexes. Do not put secrets in `NEXT_PUBLIC_` variables.
+- `auto` can fall back to Ollama only if the service and model are available. Optional ElevenLabs speech and browser voice features may send audio or text to external providers.
+- Stop the backend before backing up `backend/documents/`, `backend/notewave.db` and `backend/chroma_db/` together. The database can contain query text. Use fresh storage paths when changing embedding models and re-upload the originals.
 
 ## Verification
 
+From the project root:
+
 ```powershell
-cd E:\noteware_astra\backend
+npm.cmd run build --prefix frontend
+cd backend
 ..\.venv\Scripts\python.exe verify_rag.py
 ```
 
-The default run uses temporary databases, real models for retrieval, and simulated generation
-failure only for the fallback policy test. To additionally call configured generation services
-with synthetic content (can use provider quota):
+The default suite uses temporary storage, real retrieval models and a simulated provider timeout. The optional live test sends synthetic content to the configured provider and may use quota:
 
 ```powershell
 $env:LIVE_AI='1'
 ..\.venv\Scripts\python.exe -m unittest verify_rag.Pipeline.test_live_generation -v
 ```
 
-Frontend production check: run `npm.cmd run build` from the frontend directory.
+See the [editable guide](docs/NoteWave-Guide.docx) for setup, the worked example, architecture, configuration, troubleshooting and test interpretation.
 
-This is a single-user local application; do not expose it directly on a public network.
+## License
+
+[MIT](LICENSE). Third-party models, libraries and services have their own terms.

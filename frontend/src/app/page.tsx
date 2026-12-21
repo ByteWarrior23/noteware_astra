@@ -1,4 +1,5 @@
 "use client";
+import Wave from "@/components/Wave";
 
 import React, { useState, useRef, useEffect } from "react";
 import MathText from "@/components/MathText";
@@ -406,16 +407,24 @@ export default function RootPage() {
           <ScrollArea className="h-full w-full">
             <div className="max-w-3xl mx-auto px-6 py-10 space-y-8">
               {messages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-24 text-center space-y-4 opacity-40">
-                  <div className="h-12 w-12 rounded-2xl bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center">
-                    <Bot className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold">AI Research Copilot</p>
-                    <p className="text-xs text-zinc-500 max-w-sm">
-                      Ask anything about your document or type <code className="font-mono text-purple-400">/</code> to launch specialized studios.
-                    </p>
-                  </div>
+                <div className="wave-enter flex flex-col items-center justify-center py-16 text-center space-y-4">
+                  <Wave compact />
+                  <h2 className="text-2xl font-semibold tracking-tight">
+                    {activeDoc ? "What would you like to know?" : "Start with a document."}
+                  </h2>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-sm">
+                    {activeDoc ? "Ask a question or type / to open a studio." : "Choose New Source to add a file to your library."}
+                  </p>
+                  {activeDoc && (
+                    <div className="flex flex-wrap justify-center gap-2 pt-2">
+                      {["What are the main findings?", "Which details support them?"].map((prompt) => (
+                        <button type="button" key={prompt} onClick={() => setInput(prompt)}
+                          className="rounded-full border border-zinc-200 dark:border-zinc-800 py-2 px-4 text-xs hover:border-zinc-500 transition-colors">
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
                 messages.map((m, i) => {
@@ -423,7 +432,7 @@ export default function RootPage() {
                   return (
                     <div
                       key={i}
-                      className={`flex gap-4 animate-in fade-in duration-300 ${
+                      className={`flex gap-4 wave-enter ${
                         isUser ? "flex-row-reverse" : "flex-row"
                       }`}
                     >
@@ -451,11 +460,11 @@ export default function RootPage() {
                             <>
                             <MathText>{m.content}</MathText>
                             {m.sources?.map((source) => (
-                              <details key={source.number} className="mt-2 text-xs text-zinc-500">
-                                <summary className="cursor-pointer">
+                              <details key={source.number} className="wave-source mt-3 rounded-xl border border-zinc-200 dark:border-zinc-800 text-[13px] text-zinc-700 dark:text-zinc-300">
+                                <summary className="cursor-pointer px-4 py-2.5 font-medium">
                                   [{source.number}] {source.filename} · {source.page ? `Page ${source.page}` : source.section}
                                 </summary>
-                                <p className="whitespace-pre-wrap"><MathText inline>{source.excerpt}</MathText></p>
+                                <div className="wave-enter whitespace-pre-wrap px-4 pb-3 leading-relaxed"><MathText inline>{source.excerpt}</MathText></div>
                               </details>
                             ))}
                             </>
@@ -469,8 +478,8 @@ export default function RootPage() {
 
               {isLoading && (
                 <div className="flex items-center gap-3 text-xs text-zinc-400">
-                  <Loader2 className="w-4 h-4 animate-spin text-purple-400" />
-                  <span>{chatStatus || "Synthesizing answer with Gemini..."}</span>
+                  <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
+                  <span>{chatStatus || "Preparing your answer…"}</span>
                 </div>
               )}
               <div ref={messagesEndRef} className="h-10" />
@@ -492,8 +501,8 @@ export default function RootPage() {
                 value={input}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
-                placeholder="Ask about document or type / for studios..."
-                className="h-14 pl-12 pr-14 rounded-2xl border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl text-zinc-900 dark:text-zinc-100 text-sm focus-visible:ring-1 focus-visible:ring-purple-500"
+                aria-label="Ask about the selected document" placeholder="Ask about document or type / for studios..."
+                className="h-14 pl-12 pr-14 rounded-2xl border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl text-zinc-900 dark:text-zinc-100 text-sm focus-visible:ring-1 focus-visible:ring-zinc-400"
               />
               <button
                 type="button"
@@ -501,12 +510,13 @@ export default function RootPage() {
                   setActiveStudio("voice");
                   setShowRightSidebar(true);
                 }}
-                className="absolute left-4 top-4 icon-btn transition-colors"
+                aria-label="Ask by voice" className="absolute left-4 top-4 icon-btn transition-colors"
               >
                 <Mic className="w-5 h-5" />
               </button>
               <Button
                 type="submit"
+                aria-label="Send question"
                 disabled={isLoading || !input.trim()}
                 size="icon"
                 className="absolute right-2.5 top-2.5 h-9 w-9 rounded-xl bg-black dark:bg-white text-white dark:text-black hover:opacity-90 transition-opacity"

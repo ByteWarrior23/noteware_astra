@@ -130,8 +130,8 @@ export default function SidebarLeft({
                 </div>
                 {isUploading && (
                   <div className="flex items-center justify-center gap-2 text-xs text-zinc-400 py-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-purple-400" />
-                    <span>Chunking and indexing document...</span>
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
+                    <span>Reading and indexing…</span>
                   </div>
                 )}
               </div>
@@ -144,7 +144,7 @@ export default function SidebarLeft({
           <div className="space-y-1">
             <div className="flex items-center justify-between px-3 mb-2">
               <h3 className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Library</h3>
-              <span className="text-[10px] text-zinc-500 font-mono">{documents.length} docs</span>
+              <span className="text-[10px] text-zinc-500 font-mono">{documents.length} {documents.length === 1 ? "doc" : "docs"}</span>
             </div>
 
             {documents.length === 0 ? (
@@ -169,7 +169,7 @@ export default function SidebarLeft({
                       <div
                         className={cn(
                           "w-1.5 h-1.5 rounded-full shrink-0",
-                          isActive ? "bg-purple-400" : "bg-zinc-600"
+                          isActive ? "bg-black dark:bg-white" : "bg-zinc-600"
                         )}
                       />
                       <span className="truncate max-w-[170px]">{doc.name}</span>

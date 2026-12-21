@@ -2,7 +2,7 @@
 
 import React from "react";
 import { 
-  Sparkles, Headphones, LayoutList, BrainCircuit, 
+  ArrowUpRight, Headphones, LayoutList, BrainCircuit,
   MessageSquare, ShieldCheck, Mic, BookOpen 
 } from "lucide-react";
 import PodcastStudio from "./studios/PodcastStudio";
@@ -66,69 +66,69 @@ export default function SidebarRight({
       className={`relative h-full bg-white dark:bg-black border-l border-zinc-200 dark:border-zinc-800 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${widthClass}`}
     >
       <div
-        className={`flex flex-col h-full overflow-hidden ${
+        className={`wave-panel flex flex-col h-full overflow-hidden ${
           !showRightSidebar ? "opacity-0 invisible pointer-events-none" : "opacity-100 visible"
         }`}
       >
         {activeStudio === "none" && (
-          <div className="flex-1 flex flex-col p-6 space-y-6 justify-center overflow-y-auto">
+          <div className="wave-enter flex-1 flex flex-col p-5 gap-5 overflow-y-auto">
             <div className="space-y-1.5">
-              <div className="h-10 w-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center mb-3">
-                <Sparkles className="w-5 h-5 text-purple-400" />
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-semibold tracking-tight">Studio Hub</h3>
+                <span className="wave-meter" aria-hidden="true"><i /><i /><i /><i /><i /></span>
               </div>
-              <h3 className="text-base font-bold text-zinc-900 dark:text-white">Studio Hub</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Activate an intelligence studio or type <code className="text-purple-400 bg-zinc-900 px-1 py-0.5 rounded font-mono">/</code> in chat.
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                Choose a tool or type <kbd className="rounded border px-1.5 py-0.5">/</kbd> in chat.
               </p>
             </div>
 
             <div className="grid gap-2.5">
               <FeatureCard
-                icon={<Headphones className="w-4 h-4 text-purple-400" />}
+                icon={<Headphones className="w-4 h-4" />}
                 title="Podcast Studio"
-                desc="Audio-synced 2-host deep dive conversation"
+                desc="Listen to a two-host discussion"
                 onClick={() => onSelectStudio("podcast")}
               />
               <FeatureCard
-                icon={<LayoutList className="w-4 h-4 text-emerald-400" />}
+                icon={<LayoutList className="w-4 h-4" />}
                 title="3D Flashcards"
-                desc="Concept decks with 3D flip card memory test"
+                desc="Review key ideas with flip cards"
                 onClick={() => onSelectStudio("flashcards")}
               />
               <FeatureCard
-                icon={<MessageSquare className="w-4 h-4 text-rose-400" />}
+                icon={<MessageSquare className="w-4 h-4" />}
                 title="Agentic Debate"
-                desc="Dr. Skeptic, The Weaver, and Veritas in arena"
+                desc="Compare three perspectives"
                 onClick={() => onSelectStudio("debate")}
               />
               <FeatureCard
-                icon={<ShieldCheck className="w-4 h-4 text-teal-400" />}
+                icon={<ShieldCheck className="w-4 h-4" />}
                 title="Verified Vault"
-                desc="AI estimates of internal support and bias"
+                desc="Review claims and potential bias"
                 onClick={() => onSelectStudio("vault")}
               />
               <FeatureCard
-                icon={<BrainCircuit className="w-4 h-4 text-cyan-400" />}
+                icon={<BrainCircuit className="w-4 h-4" />}
                 title="Adaptive Quiz"
-                desc="Multiple choice assessments with score reports"
+                desc="Test yourself and review answers"
                 onClick={() => onSelectStudio("quiz")}
               />
               <FeatureCard
-                icon={<BookOpen className="w-4 h-4 text-amber-400" />}
+                icon={<BookOpen className="w-4 h-4" />}
                 title="Executive Summary"
-                desc="5-point structured overview & key synthesis"
+                desc="Read five key takeaways"
                 onClick={() => onSelectStudio("summary")}
               />
               <FeatureCard
-                icon={<BookOpen className="w-4 h-4 text-emerald-400" />}
+                icon={<BookOpen className="w-4 h-4" />}
                 title="Study Notes"
-                desc="Key concepts, important facts and takeaways"
+                desc="Organize concepts and facts"
                 onClick={() => onSelectStudio("notes")}
               />
               <FeatureCard
-                icon={<Mic className="w-4 h-4 text-blue-400" />}
+                icon={<Mic className="w-4 h-4" />}
                 title="Voice Immersion"
-                desc="Hands-free vocal conversation with document"
+                desc="Ask a question by voice"
                 onClick={() => onSelectStudio("voice")}
               />
             </div>
@@ -160,15 +160,14 @@ function FeatureCard({
   onClick: () => void;
 }) {
   return (
-    <div
-      onClick={onClick}
-      className="flex items-start gap-3.5 p-3.5 rounded-2xl border border-zinc-200 dark:border-zinc-900 bg-zinc-50/70 dark:bg-zinc-950/60 hover:border-zinc-700 hover:bg-zinc-900/60 cursor-pointer transition-all duration-200"
-    >
-      <div className="mt-0.5 shrink-0">{icon}</div>
-      <div className="space-y-0.5">
-        <p className="text-xs font-bold text-zinc-900 dark:text-zinc-200">{title}</p>
-        <p className="text-[10px] text-zinc-500 leading-tight">{desc}</p>
-      </div>
-    </div>
+    <button type="button" onClick={onClick}
+      className="wave-tool flex items-center text-left gap-3 p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-black">
+      <span className="wave-tool-icon shrink-0 p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-semibold">{title}</span>
+        <span className="block text-xs text-zinc-600 dark:text-zinc-400">{desc}</span>
+      </span>
+      <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-500" />
+    </button>
   );
 }
